@@ -8,7 +8,7 @@
 //   «Виконувати як» = я, «Хто має доступ» = усі.
 // «Усі» потрібно, щоб сайт міг достукатися сюди; пускає далі лише перевірка нижче.
 
-const SITE_TAB = '_сайт';            // прихована вкладка: C1 = Client ID входу Google, C2 = ключ сторінки
+const SITE_TAB = '_сайт';            // прихована вкладка: C1 = Client ID входу Google, C2 = ключ сторінки, C3 = пошта власника
 const SITE_READ = ['Бюджет', 'Витрати', 'Категорії', 'Правила Mono', 'Контекст'];
 const SITE_WRITE = ['Бюджет', 'Витрати', 'Правила Mono', 'Контекст'];
 
@@ -50,7 +50,7 @@ function checkGoogleToken_(token) {
   const now = Math.floor(Date.now() / 1000);
   const exp = Number(t.exp);
   const clientId = siteClientId_();
-  const owner = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+  const owner = siteCell_('C3').toLowerCase();
 
   if (!clientId || t.aud !== clientId) return { ok: false, why: 'aud' };
   if (t.iss !== 'accounts.google.com' && t.iss !== 'https://accounts.google.com') return { ok: false, why: 'iss' };
