@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="uk"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Гроші">
+<title>Гроші</title>
+<link rel="icon" href="data:,">
+<!--
+  Тут немає жодних фінансових даних. Ця сторінка — лише вхід через Google.
+  Після входу вона просить сторінку бюджету і цифри в скрипта таблиці,
+  а той віддає їх тільки власникові таблиці.
+-->
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#000000);--c1:light-dark(#14191E,#E6EBF0);--c2:light-dark(#787D82,#A0A5AA);
+--card:light-dark(#F6F9FC,#14191E);--bd:light-dark(#E6EBF0,#282D32);--err:#E1194B}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--c1);
+ font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+#gate{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+ padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
+#gate.over{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.box{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;
+ padding:32px 24px;border:1px solid var(--bd);border-radius:24px;background:var(--card)}
+h1{margin:0;font-size:28px;line-height:32px;font-weight:700;letter-spacing:.0136em}
+p{margin:0;font-size:14px;line-height:20px;color:var(--c2)}
+p.err{color:var(--err)}
+#gbtn{min-height:44px;display:flex;justify-content:center}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+</style>
+<script>
+// Налаштування сайту. Client ID і адреса скрипта — не секрети: без входу власника вони нічого не дають.
+window.HROSHI = {
+  clientId: "",   // OAuth Client ID з Google Cloud (…apps.googleusercontent.com)
+  api: ""         // адреса веб-застосунку Apps Script (…/exec)
+};
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="window.__gisLoaded&&window.__gisLoaded()"></script>
+</head>
+<body>
+<div id="gate" role="dialog" aria-labelledby="gt">
+ <div class="box">
+  <h1 id="gt">Гроші</h1>
+  <p id="msg">Увійди своїм Google-акаунтом, щоб відкрити бюджет.</p>
+  <div id="gbtn"></div>
+ </div>
+</div>
+<iframe id="app" hidden title="Бюджет"></iframe>
+<script>
+(() => {
+const C = window.HROSHI, KEY = "hroshi_idt";
+const gate = document.getElementById("gate"), msg = document.getElementById("msg"), btn = document.getElementById("gbtn"), app = document.getElementById("app");
+let tok = null, exp = 0, started = false, waiters = [], gisInit = false;
+
+const say = (t, bad) => { msg.textContent = t; msg.className = bad ? "err" : "" };
+const now = () => Math.floor(Date.now() / 1000);
+const valid = () => tok && exp - now() > 90;
+
+function readJwt(t) {
+  try { const p = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(p)))) } catch (e) { return null }
+}
+function setToken(t) {
+  const p = readJwt(t); if (!p || !p.exp) return false;
+  tok = t; exp = p.exp;
+  try { localStorage.setItem(KEY, JSON.stringify({ t, exp })) } catch (e) {}
+  return true;
+}
+function dropToken() { tok = null; exp = 0; try { localStorage.removeItem(KEY) } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.t && s.exp - now() > 90) { tok = s.t; exp = s.exp } } catch (e) {}
+
+function showGate(text, over) {
+  gate.hidden = false; gate.classList.toggle("over", !!over);
+  if (text) say(text);
+  initGis(true);
+}
+function hideGate() { gate.hidden = true }
+
+function onCredential(r) {
+  if (!r || !r.credential || !setToken(r.credential)) { say("Вхід не вдався. Спробуй ще раз.", true); return }
+  const w = waiters; waiters = []; w.forEach(f => f(tok));
+  if (!started) start(); else hideGate();
+}
+function initGis(prompt) {
+  if (!window.google || !google.accounts || !google.accounts.id) return;
+  if (!gisInit) {
+    google.accounts.id.initialize({ client_id: C.clientId, callback: onCredential, auto_select: true,
+      cancel_on_tap_outside: false, use_fedcm_for_prompt: true, itp_support: true, ux_mode: "popup" });
+    google.accounts.id.renderButton(btn, { type: "standard", theme: "outline", size: "large", shape: "pill",
+      text: "signin_with", locale: "uk", logo_alignment: "left" });
+    gisInit = true;
+  }
+  if (prompt) try { google.accounts.id.prompt() } catch (e) {}
+}
+window.__gisLoaded = () => { if (!gate.hidden) initGis(true) };
+
+// Дає дійсний токен; якщо строк вийшов, просить увійти знову.
+function getToken() {
+  if (valid()) return Promise.resolve(tok);
+  return new Promise(res => { waiters.push(res); showGate("Сесія скінчилась. Увійди ще раз, щоб оновити дані.", started) });
+}
+
+async function api(op, body, retried) {
+  const t = await getToken();
+  let r;
+  try {
+    const res = await fetch(C.api, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ token: t, op }, body || {})) });
+    r = await res.json();
+  } catch (e) { throw { code: "network", message: "Немає зв'язку з таблицею." } }
+  if (r && r.error === "auth") {
+    if (r.why === "not_owner" || r.why === "aud" || r.why === "email") {
+      dropToken(); try { google.accounts.id.disableAutoSelect() } catch (e) {}
+      showGate(r.why === "not_owner" ? "Цей Google-акаунт не має доступу. Увійди акаунтом, якому належить таблиця." : "Вхід не підходить для цього сайту.", started);
+      say(msg.textContent, true);
+      throw { code: "auth" };
+    }
+    if (!retried) { dropToken(); return api(op, body, true) }
+    throw { code: "auth" };
+  }
+  if (r && r.error) throw { code: r.error, message: r.message || "" };
+  return r;
+}
+
+// Те, що сторінка бюджету раніше отримувала від Claude: виклики Google Sheets.
+window.__mcp = {
+  callTool: async (server, name, args) => { const r = await api("call", { name, args }); return { payload: r.payload } }
+};
+
+async function start() {
+  started = true; say("Завантажую бюджет…");
+  try {
+    const r = await api("page");
+    if (!r.html) throw { code: "empty" };
+    const shim = '<script>window.claude={use:async k=>k==="mcp"?parent.__mcp:null};<\/script>';
+    const html = /<head[^>]*>/i.test(r.html) ? r.html.replace(/<head[^>]*>/i, m => m + shim) : shim + r.html;
+    app.srcdoc = html; app.hidden = false; hideGate();
+  } catch (e) {
+    started = false;
+    if (e && e.code === "auth") return;
+    showGate(); say(e && e.code === "network" ? "Не вдалося зв'язатися з таблицею. Перевір інтернет і онови сторінку." : "Не вдалося відкрити бюджет. Онови сторінку.", true);
+  }
+}
+
+if (!C.clientId || !C.api) { say("Сайт ще налаштовується.") }
+else if (valid()) start();
+else showGate();
+})();
+</script>
+</body></html>
