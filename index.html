@@ -92,13 +92,13 @@ function onCredential(r) {
 function initGis(prompt) {
   if (!window.google || !google.accounts || !google.accounts.id) return;
   if (!gisInit) {
-    google.accounts.id.initialize({ client_id: C.clientId, callback: onCredential, auto_select: true,
+    google.accounts.id.initialize({ client_id: C.clientId, callback: onCredential, auto_select: false,
       cancel_on_tap_outside: false, use_fedcm_for_prompt: true, itp_support: true, ux_mode: "popup" });
     google.accounts.id.renderButton(btn, { type: "standard", theme: "outline", size: "large", shape: "pill",
       text: "signin_with", locale: "uk", logo_alignment: "left" });
     gisInit = true;
   }
-  if (prompt) try { google.accounts.id.prompt() } catch (e) {}
+  // Спливного вікна Google (One Tap) немає: вхід тільки кнопкою
 }
 window.__gisLoaded = () => { if (!gate.hidden) initGis(true) };
 
