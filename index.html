@@ -18,8 +18,9 @@
 -->
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#FFFFFF,#000000);--c1:light-dark(#14191E,#E6EBF0);--c2:light-dark(#787D82,#A0A5AA);
+--bg:#FFFFFF;--c1:light-dark(#14191E,#E6EBF0);--c2:light-dark(#787D82,#A0A5AA);
 --card:light-dark(#F6F9FC,#14191E);--bd:light-dark(#E6EBF0,#282D32);--err:#E1194B}
+@media(prefers-color-scheme:dark){:root{--bg:#000000}}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--c1);
  font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -33,7 +34,9 @@ h1{margin:0;font-size:28px;line-height:32px;font-weight:700;letter-spacing:.0136
 p{margin:0;font-size:14px;line-height:20px;color:var(--c2)}
 p.err{color:var(--err)}
 #gbtn{min-height:44px;display:flex;justify-content:center}
-#app{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+/* Сторінка тягнеться й під нижню панель Safari, щоб її було видно крізь панель */
+#app{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;border:0;background:var(--bg)}
+#probe{position:fixed;top:0;left:0;width:1px;height:100vh;height:100lvh;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none}
 </style>
 <script>
 // Налаштування сайту. Client ID і адреса скрипта — не секрети: без входу власника вони нічого не дають.
@@ -53,6 +56,7 @@ window.HROSHI = {
  </div>
 </div>
 <iframe id="app" hidden title="Бюджет"></iframe>
+<div id="probe" aria-hidden="true"></div>
 <script>
 (() => {
 const C = window.HROSHI, KEY = "hroshi_idt";
@@ -143,14 +147,28 @@ async function openPage(key) {
   return new TextDecoder().decode(plain);
 }
 
+// Скільки сторінки сховано під нижньою панеллю браузера: стільки місця додаємо внизу сторінки.
+const probe = document.getElementById("probe");
+function below() {
+  try {
+    const sb = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const d = Math.max(0, Math.round(probe.getBoundingClientRect().height - sb - vh), Math.round(sb));
+    app.contentDocument && app.contentDocument.documentElement.style.setProperty("--below", d + "px");
+  } catch (e) {}
+}
+window.addEventListener("resize", below);
+window.visualViewport && window.visualViewport.addEventListener("resize", below);
+
 async function start() {
   started = true; say("Завантажую бюджет…");
   try {
     const r = await api("key");
     if (!r.key) throw { code: "empty" };
     const page = await openPage(r.key);
-    const shim = '<script>window.claude={use:async k=>k==="mcp"?parent.__mcp:null};<\/script>';
+    const shim = '<script>window.claude={use:async k=>k==="mcp"?parent.__mcp:null};<\/script><style>body{padding-bottom:var(--below,0px)}dialog.sheet{padding-bottom:calc(20px + var(--below,0px))!important}</style>';
     app.srcdoc = /<head[^>]*>/i.test(page) ? page.replace(/<head[^>]*>/i, m => m + shim) : shim + page;
+    app.onload = below;
     app.hidden = false; hideGate();
   } catch (e) {
     started = false;
