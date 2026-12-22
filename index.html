@@ -13,8 +13,8 @@
 <link rel="icon" href="data:,">
 <!--
   Тут немає жодних фінансових даних. Ця сторінка — лише вхід через Google.
-  Після входу вона просить сторінку бюджету і цифри в скрипта таблиці,
-  а той віддає їх тільки власникові таблиці.
+  Сама сторінка бюджету лежить поруч зашифрованою (app.enc). Після входу ключ до неї
+  і цифри віддає скрипт таблиці, і тільки власникові таблиці.
 -->
 <style>
 :root{color-scheme:light dark;
@@ -75,10 +75,10 @@ function setToken(t) {
 function dropToken() { tok = null; exp = 0; try { localStorage.removeItem(KEY) } catch (e) {} }
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.t && s.exp - now() > 90) { tok = s.t; exp = s.exp } } catch (e) {}
 
-function showGate(text, over) {
+function showGate(text, over, quiet) {
   gate.hidden = false; gate.classList.toggle("over", !!over);
   if (text) say(text);
-  initGis(true);
+  initGis(!quiet);
 }
 function hideGate() { gate.hidden = true }
 
@@ -117,7 +117,7 @@ async function api(op, body, retried) {
   if (r && r.error === "auth") {
     if (r.why === "not_owner" || r.why === "aud" || r.why === "email") {
       dropToken(); try { google.accounts.id.disableAutoSelect() } catch (e) {}
-      showGate(r.why === "not_owner" ? "Цей Google-акаунт не має доступу. Увійди акаунтом, якому належить таблиця." : "Вхід не підходить для цього сайту.", started);
+      showGate(r.why === "not_owner" ? "Цей Google-акаунт не має доступу. Увійди акаунтом, якому належить таблиця." : "Вхід не підходить для цього сайту.", started, true);
       say(msg.textContent, true);
       throw { code: "auth" };
     }
@@ -133,18 +133,29 @@ window.__mcp = {
   callTool: async (server, name, args) => { const r = await api("call", { name, args }); return { payload: r.payload } }
 };
 
+function b64(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, "")); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u }
+async function openPage(key) {
+  const res = await fetch("app.enc", { cache: "no-cache" });
+  if (!res.ok) throw { code: "network" };
+  const all = b64(await res.text());
+  const k = await crypto.subtle.importKey("raw", b64(key), "AES-GCM", false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, k, all.slice(12));
+  return new TextDecoder().decode(plain);
+}
+
 async function start() {
   started = true; say("Завантажую бюджет…");
   try {
-    const r = await api("page");
-    if (!r.html) throw { code: "empty" };
+    const r = await api("key");
+    if (!r.key) throw { code: "empty" };
+    const page = await openPage(r.key);
     const shim = '<script>window.claude={use:async k=>k==="mcp"?parent.__mcp:null};<\/script>';
-    const html = /<head[^>]*>/i.test(r.html) ? r.html.replace(/<head[^>]*>/i, m => m + shim) : shim + r.html;
-    app.srcdoc = html; app.hidden = false; hideGate();
+    app.srcdoc = /<head[^>]*>/i.test(page) ? page.replace(/<head[^>]*>/i, m => m + shim) : shim + page;
+    app.hidden = false; hideGate();
   } catch (e) {
     started = false;
     if (e && e.code === "auth") return;
-    showGate(); say(e && e.code === "network" ? "Не вдалося зв'язатися з таблицею. Перевір інтернет і онови сторінку." : "Не вдалося відкрити бюджет. Онови сторінку.", true);
+    console.error(e); showGate("", false, true); say(e && e.code === "network" ? "Не вдалося зв'язатися з таблицею. Перевір інтернет і онови сторінку." : "Не вдалося відкрити бюджет. Онови сторінку.", true);
   }
 }
 
