@@ -16,27 +16,27 @@
   Сама сторінка бюджету лежить поруч зашифрованою (app.enc). Після входу ключ до неї
   і цифри віддає скрипт таблиці, і тільки власникові таблиці.
 -->
-<style>
-:root{color-scheme:light dark;
---bg:#FFFFFF;--c1:light-dark(#14191E,#E6EBF0);--c2:light-dark(#787D82,#A0A5AA);
---card:light-dark(#F6F9FC,#14191E);--bd:light-dark(#E6EBF0,#282D32);--err:#E1194B}
-@media(prefers-color-scheme:dark){:root{--bg:#000000}}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--c1);
+<style id="basecss">
+html,body{margin:0;min-height:100%;background:#FFFFFF;color:#14191E;
  font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-[hidden]{display:none!important}
-#gate{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+@media(prefers-color-scheme:dark){html,body{background:#000000;color:#E6EBF0}}
+</style>
+<style id="gatecss">
+#gate{color-scheme:light dark;--bg:#FFFFFF;--c1:light-dark(#14191E,#E6EBF0);--c2:light-dark(#787D82,#A0A5AA);
+--card:light-dark(#F6F9FC,#14191E);--bd:light-dark(#E6EBF0,#282D32);--err:#E1194B;
+ box-sizing:border-box;position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;color:var(--c1);
+ font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;
  padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
+@media(prefers-color-scheme:dark){#gate{--bg:#000000}}
+#gate[hidden]{display:none!important}
+#gate *{box-sizing:border-box}
 #gate.over{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.box{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;
+#gate .box{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;
  padding:32px 24px;border:1px solid var(--bd);border-radius:24px;background:var(--card)}
-h1{margin:0;font-size:28px;line-height:32px;font-weight:700;letter-spacing:.0136em}
-p{margin:0;font-size:14px;line-height:20px;color:var(--c2)}
-p.err{color:var(--err)}
+#gate h1{margin:0;font-size:28px;line-height:32px;font-weight:700;letter-spacing:.0136em}
+#gate p{margin:0;font-size:14px;line-height:20px;color:var(--c2)}
+#gate p.err{color:var(--err)}
 #gbtn{min-height:44px;display:flex;justify-content:center}
-/* Сторінка тягнеться й під нижню панель Safari, щоб її було видно крізь панель */
-#app{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;border:0;background:var(--bg)}
-#probe{position:fixed;top:0;left:0;width:1px;height:100vh;height:100lvh;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none}
 </style>
 <script>
 // Налаштування сайту. Client ID і адреса скрипта — не секрети: без входу власника вони нічого не дають.
@@ -55,12 +55,10 @@ window.HROSHI = {
   <div id="gbtn"></div>
  </div>
 </div>
-<iframe id="app" hidden title="Бюджет"></iframe>
-<div id="probe" aria-hidden="true"></div>
 <script>
 (() => {
 const C = window.HROSHI, KEY = "hroshi_idt";
-const gate = document.getElementById("gate"), msg = document.getElementById("msg"), btn = document.getElementById("gbtn"), app = document.getElementById("app");
+const gate = document.getElementById("gate"), msg = document.getElementById("msg"), btn = document.getElementById("gbtn");
 let tok = null, exp = 0, started = false, waiters = [], gisInit = false;
 
 const say = (t, bad) => { msg.textContent = t; msg.className = bad ? "err" : "" };
@@ -147,18 +145,28 @@ async function openPage(key) {
   return new TextDecoder().decode(plain);
 }
 
-// Скільки сторінки сховано під нижньою панеллю браузера: стільки місця додаємо внизу сторінки.
-const probe = document.getElementById("probe");
-function below() {
-  try {
-    const sb = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
-    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    const d = Math.max(0, Math.round(probe.getBoundingClientRect().height - sb - vh), Math.round(sb));
-    app.contentDocument && app.contentDocument.documentElement.style.setProperty("--below", d + "px");
-  } catch (e) {}
+// Сторінку бюджету вставляємо прямо в цей документ (без iframe), щоб вона гортала весь екран
+// і було видно її саму під панелями Safari. Вікно лишається тим самим, тож вхід і зв'язок із таблицею працюють далі.
+let mounted = false;
+function mount(page) {
+  if (mounted) return; mounted = true;
+  window.claude = { use: async k => k === "mcp" ? window.__mcp : null };
+  const doc = new DOMParser().parseFromString(page, "text/html");
+  const keep = [...document.head.querySelectorAll('#gatecss,meta[name="theme-color"],meta[name="color-scheme"],meta[name="robots"],meta[name="referrer"],meta[name^="apple-"]')];
+  for (const a of [...doc.documentElement.attributes]) document.documentElement.setAttribute(a.name, a.value);
+  document.head.replaceChildren(...[...doc.head.childNodes].map(n => document.importNode(n, true)), ...keep);
+  document.title = "Hroshi";
+  document.body.replaceChildren(...[...doc.body.childNodes].map(n => document.importNode(n, true)), gate);
+  for (const a of [...doc.body.attributes]) document.body.setAttribute(a.name, a.value);
+  // Скрипти, вставлені так, самі не запускаються: перестворюємо їх по черзі.
+  for (const old of [...document.querySelectorAll("head script, body script")]) {
+    const s = document.createElement("script");
+    for (const a of [...old.attributes]) s.setAttribute(a.name, a.value);
+    s.textContent = old.textContent;
+    old.replaceWith(s);
+  }
+  window.dispatchEvent(new Event("load"));
 }
-window.addEventListener("resize", below);
-window.visualViewport && window.visualViewport.addEventListener("resize", below);
 
 async function start() {
   started = true; say("Завантажую бюджет…");
@@ -166,10 +174,7 @@ async function start() {
     const r = await api("key");
     if (!r.key) throw { code: "empty" };
     const page = await openPage(r.key);
-    const shim = '<script>window.claude={use:async k=>k==="mcp"?parent.__mcp:null};<\/script><style>body{padding-bottom:var(--below,0px)}dialog.sheet{padding-bottom:calc(20px + var(--below,0px))!important}</style>';
-    app.srcdoc = /<head[^>]*>/i.test(page) ? page.replace(/<head[^>]*>/i, m => m + shim) : shim + page;
-    app.onload = below;
-    app.hidden = false; hideGate();
+    hideGate(); mount(page);
   } catch (e) {
     started = false;
     if (e && e.code === "auth") return;
