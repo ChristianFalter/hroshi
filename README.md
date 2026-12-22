@@ -1,4 +1,4 @@
-# Гроші
+# Hroshi
 
 Особиста сторінка бюджету на hroshi.alcorithm.co.
 
