@@ -4,9 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0805">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hroshi">
 <title>Hroshi</title>
@@ -17,23 +16,25 @@
   і цифри віддає скрипт таблиці, і тільки власникові таблиці.
 -->
 <style id="basecss">
-html,body{margin:0;min-height:100%;background:#FFFFFF;color:#14191E;
+html{background:radial-gradient(80% 360px at 50% 0,#3a2312,rgba(14,8,5,0) 70%) no-repeat,#0e0805;color-scheme:dark}
+html,body{margin:0;min-height:100%;color:#E6EBF0;
  font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-@media(prefers-color-scheme:dark){html,body{background:#000000;color:#E6EBF0}}
+body{background:none}
 </style>
 <style id="gatecss">
-#gate{color-scheme:light dark;--bg:#FFFFFF;--c1:light-dark(#14191E,#E6EBF0);--c2:light-dark(#787D82,#A0A5AA);
---card:light-dark(#F6F9FC,#14191E);--bd:light-dark(#E6EBF0,#282D32);--err:#E1194B;
+#gate{color-scheme:dark;--c1:#E6EBF0;--c2:#A0A5AA;--c3:#787D82;--gold:#E8A91E;--err:#E7476F;
  box-sizing:border-box;position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;color:var(--c1);
  font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;
- padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
-@media(prefers-color-scheme:dark){#gate{--bg:#000000}}
+ padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+ background:radial-gradient(80% 360px at 50% 0,#3a2312,rgba(14,8,5,0) 70%) no-repeat,#0e0805}
 #gate[hidden]{display:none!important}
 #gate *{box-sizing:border-box}
-#gate.over{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#gate.over{background:rgba(14,8,5,.7);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #gate .box{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;
- padding:32px 24px;border:1px solid var(--bd);border-radius:24px;background:var(--card)}
-#gate h1{margin:0;font-size:28px;line-height:32px;font-weight:700;letter-spacing:.0136em}
+ padding:32px 24px;border-radius:24px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);
+ -webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2)}
+#gate h1{margin:0;font-size:28px;line-height:32px;font-weight:700;letter-spacing:.0136em;display:flex;align-items:center;gap:10px}
+#gate .flame{width:14px;height:18px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff3d0,#E8A91E 60%,#b87a0a);box-shadow:0 0 14px #E8A91E;flex:none}
 #gate p{margin:0;font-size:14px;line-height:20px;color:var(--c2)}
 #gate p.err{color:var(--err)}
 #gbtn{min-height:44px;display:flex;justify-content:center}
@@ -50,7 +51,7 @@ window.HROSHI = {
 <body>
 <div id="gate" role="dialog" aria-labelledby="gt">
  <div class="box">
-  <h1 id="gt">Hroshi</h1>
+  <h1 id="gt"><span class="flame" aria-hidden="true"></span>Hroshi</h1>
   <p id="msg">Увійди своїм Google-акаунтом, щоб відкрити бюджет.</p>
   <div id="gbtn"></div>
  </div>
@@ -94,7 +95,7 @@ function initGis(prompt) {
   if (!gisInit) {
     google.accounts.id.initialize({ client_id: C.clientId, callback: onCredential, auto_select: false,
       cancel_on_tap_outside: false, use_fedcm_for_prompt: true, itp_support: true, ux_mode: "popup" });
-    google.accounts.id.renderButton(btn, { type: "standard", theme: "outline", size: "large", shape: "pill",
+    google.accounts.id.renderButton(btn, { type: "standard", theme: "filled_black", size: "large", shape: "pill",
       text: "signin_with", locale: "uk", logo_alignment: "left" });
     gisInit = true;
   }
