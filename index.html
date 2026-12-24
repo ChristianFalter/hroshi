@@ -132,8 +132,27 @@ async function api(op, body, retried) {
 }
 
 // Те, що сторінка бюджету раніше отримувала від Claude: виклики Google Sheets.
+// Перші читання сторінки запускаємо разом із запитом ключа, а не після нього.
+// На пристрої зберігаємо лише перелік цих запитів (які діапазони читати), без самих даних.
+const PREK = "hroshi_pre", PRE = new Map(), seen = [];
+const callKey = (name, args) => name + " " + JSON.stringify(args);
+function prefetch() {
+  let list = []; try { list = JSON.parse(localStorage.getItem(PREK) || "[]") } catch (e) {}
+  for (const c of list.slice(0, 6)) {
+    if (!c || c.name !== "get_values") continue;
+    const p = api("call", { name: c.name, args: c.args }).then(r => ({ payload: r.payload }));
+    p.catch(() => {}); PRE.set(callKey(c.name, c.args), p);
+  }
+}
 window.__mcp = {
-  callTool: async (server, name, args) => { const r = await api("call", { name, args }); return { payload: r.payload } }
+  callTool: async (server, name, args) => {
+    const k = callKey(name, args);
+    if (name === "get_values" && seen.length < 6 && !seen.some(c => callKey(c.name, c.args) === k)) {
+      seen.push({ name, args }); try { localStorage.setItem(PREK, JSON.stringify(seen)) } catch (e) {}
+    }
+    if (PRE.has(k)) { const p = PRE.get(k); PRE.delete(k); return p }
+    const r = await api("call", { name, args }); return { payload: r.payload }
+  }
 };
 
 function b64(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, "")); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u }
@@ -172,6 +191,7 @@ function mount(page) {
 async function start() {
   started = true; say("Завантажую бюджет…");
   try {
+    prefetch();
     const r = await api("key");
     if (!r.key) throw { code: "empty" };
     const page = await openPage(r.key);
