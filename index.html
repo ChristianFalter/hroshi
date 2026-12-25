@@ -25,13 +25,14 @@ body{background:none}
 </style>
 <style id="sitecss">
 /* Логотип alcorithm: лівий край кола = лівий край карток сторінки */
-.alogo{display:inline-block;padding:6px 0;margin:-6px 0;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#E6EBF0;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.alogo{display:inline-flex;align-items:center;height:44px;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#E6EBF0;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .alogo:focus-visible{outline:2px solid #E6EBF0;outline-offset:4px;border-radius:4px}
-.shdr{box-sizing:border-box;display:flex;align-items:baseline;gap:8px;white-space:nowrap;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.shdr{box-sizing:border-box;display:flex;align-items:baseline;height:44px;gap:8px;white-space:nowrap;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em}
 .shdr .hn{color:#A0A5AA}
+.alogo img{display:block;max-width:none;border:0}
 .shdr .sep{color:#787D82;font-weight:400}
-#sitehdr{max-width:1000px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px))}
-#gate .shdr{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:max(24px,env(safe-area-inset-left,0px))}
+#sitehdr{max-width:1000px;margin:0 auto;padding:8px max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px))}
+#gate .shdr{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:max(24px,env(safe-area-inset-left,0px))}
 </style>
 <style id="gatecss">
 #gate{color-scheme:dark;--c1:#E6EBF0;--c2:#A0A5AA;--c3:#787D82;--gold:#E8A91E;--err:#E7476F;
@@ -63,7 +64,7 @@ window.HROSHI = {
 </head>
 <body>
 <div id="gate" role="dialog" aria-labelledby="gt">
- <div class="shdr"><a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" width="182" height="32" alt="" style="display:inline-block;vertical-align:-.46px;height:32px;width:auto"></a></div>
+ <div class="shdr"><a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" alt=""></a></div>
  <div class="box">
   <h1 id="gt"><span class="flame" aria-hidden="true"></span>Hroshi</h1>
   <p id="msg">Увійди своїм Google-акаунтом.</p>
@@ -192,7 +193,7 @@ function mount(page) {
   document.title = "Hroshi";
   const hdr = document.createElement("header");
   hdr.id = "sitehdr"; hdr.className = "shdr";
-  hdr.innerHTML = '<a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" width="182" height="32" alt="" style="display:inline-block;vertical-align:-.46px;height:32px;width:auto"></a><span class="sep" aria-hidden="true">/</span><span class="hn">Hroshi</span>';
+  hdr.innerHTML = '<a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" alt=""></a><span class="sep" aria-hidden="true">/</span><span class="hn">Hroshi</span>';
   document.body.replaceChildren(hdr, ...[...doc.body.childNodes].map(n => document.importNode(n, true)), gate);
   for (const a of [...doc.body.attributes]) document.body.setAttribute(a.name, a.value);
   // Скрипти, вставлені так, самі не запускаються: перестворюємо їх по черзі.
