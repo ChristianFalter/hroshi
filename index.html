@@ -21,6 +21,16 @@ html,body{margin:0;min-height:100%;color:#E6EBF0;
  font:16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{background:none}
 </style>
+<style id="sitecss">
+/* Логотип alcorithm: лівий край кола = лівий край карток сторінки */
+.alogo{display:inline-block;padding:11px 0;margin:-11px 0;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#E6EBF0;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.alogo:focus-visible{outline:2px solid #E6EBF0;outline-offset:4px;border-radius:4px}
+.shdr{box-sizing:border-box;display:flex;align-items:baseline;gap:8px;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em}
+.shdr .hn{color:#A0A5AA}
+.shdr .sep{color:#787D82;font-weight:400}
+#sitehdr{max-width:1000px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+#gate .shdr{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px))}
+</style>
 <style id="gatecss">
 #gate{color-scheme:dark;--c1:#E6EBF0;--c2:#A0A5AA;--c3:#787D82;--gold:#E8A91E;--err:#E7476F;
  box-sizing:border-box;position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;color:var(--c1);
@@ -50,9 +60,10 @@ window.HROSHI = {
 </head>
 <body>
 <div id="gate" role="dialog" aria-labelledby="gt">
+ <div class="shdr"><a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><svg style="height:1ex;width:auto;vertical-align:baseline;margin-right:.1em;fill:none;stroke:currentColor;stroke-linecap:round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11.8" cy="12" r="9.3" stroke-width="5"/><path d="M21.5 2.5v19" stroke-width="5"/></svg>lcorithm</a></div>
  <div class="box">
   <h1 id="gt"><span class="flame" aria-hidden="true"></span>Hroshi</h1>
-  <p id="msg">Увійди своїм Google-акаунтом, щоб відкрити бюджет.</p>
+  <p id="msg">Увійди своїм Google-акаунтом.</p>
   <div id="gbtn"></div>
  </div>
 </div>
@@ -172,11 +183,14 @@ function mount(page) {
   if (mounted) return; mounted = true;
   window.claude = { use: async k => k === "mcp" ? window.__mcp : null };
   const doc = new DOMParser().parseFromString(page, "text/html");
-  const keep = [...document.head.querySelectorAll('#gatecss,meta[name="theme-color"],meta[name="color-scheme"],meta[name="robots"],meta[name="referrer"],meta[name^="apple-"]')];
+  const keep = [...document.head.querySelectorAll('#sitecss,#gatecss,meta[name="theme-color"],meta[name="color-scheme"],meta[name="robots"],meta[name="referrer"],meta[name^="apple-"]')];
   for (const a of [...doc.documentElement.attributes]) document.documentElement.setAttribute(a.name, a.value);
   document.head.replaceChildren(...[...doc.head.childNodes].map(n => document.importNode(n, true)), ...keep);
   document.title = "Hroshi";
-  document.body.replaceChildren(...[...doc.body.childNodes].map(n => document.importNode(n, true)), gate);
+  const hdr = document.createElement("header");
+  hdr.id = "sitehdr"; hdr.className = "shdr";
+  hdr.innerHTML = '<a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><svg style="height:1ex;width:auto;vertical-align:baseline;margin-right:.1em;fill:none;stroke:currentColor;stroke-linecap:round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11.8" cy="12" r="9.3" stroke-width="5"/><path d="M21.5 2.5v19" stroke-width="5"/></svg>lcorithm</a><span class="sep" aria-hidden="true">/</span><span class="hn">Hroshi</span>';
+  document.body.replaceChildren(hdr, ...[...doc.body.childNodes].map(n => document.importNode(n, true)), gate);
   for (const a of [...doc.body.attributes]) document.body.setAttribute(a.name, a.value);
   // Скрипти, вставлені так, самі не запускаються: перестворюємо їх по черзі.
   for (const old of [...document.querySelectorAll("head script, body script")]) {
@@ -189,7 +203,7 @@ function mount(page) {
 }
 
 async function start() {
-  started = true; say("Завантажую бюджет…");
+  started = true; say("Завантажую…");
   try {
     prefetch();
     const r = await api("key");
@@ -199,7 +213,7 @@ async function start() {
   } catch (e) {
     started = false;
     if (e && e.code === "auth") return;
-    console.error(e); showGate("", false, true); say(e && e.code === "network" ? "Не вдалося зв'язатися з таблицею. Перевір інтернет і онови сторінку." : "Не вдалося відкрити бюджет. Онови сторінку.", true);
+    console.error(e); showGate("", false, true); say(e && e.code === "network" ? "Не вдалося зв'язатися з таблицею. Перевір інтернет і онови сторінку." : "Не вдалося відкрити сторінку. Онови її.", true);
   }
 }
 
