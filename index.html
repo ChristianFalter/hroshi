@@ -9,7 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hroshi">
 <title>Hroshi</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!--
   Тут немає жодних фінансових даних. Ця сторінка — лише вхід через Google.
   Сама сторінка бюджету лежить поруч зашифрованою (app.enc). Після входу ключ до неї
@@ -183,7 +185,7 @@ function mount(page) {
   if (mounted) return; mounted = true;
   window.claude = { use: async k => k === "mcp" ? window.__mcp : null };
   const doc = new DOMParser().parseFromString(page, "text/html");
-  const keep = [...document.head.querySelectorAll('#sitecss,#gatecss,meta[name="theme-color"],meta[name="color-scheme"],meta[name="robots"],meta[name="referrer"],meta[name^="apple-"]')];
+  const keep = [...document.head.querySelectorAll('#sitecss,#gatecss,link[rel~="icon"],link[rel="apple-touch-icon"],meta[name="theme-color"],meta[name="color-scheme"],meta[name="robots"],meta[name="referrer"],meta[name^="apple-"]')];
   for (const a of [...doc.documentElement.attributes]) document.documentElement.setAttribute(a.name, a.value);
   document.head.replaceChildren(...[...doc.head.childNodes].map(n => document.importNode(n, true)), ...keep);
   document.title = "Hroshi";
