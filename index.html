@@ -87,6 +87,8 @@ window.HROSHI = {
 <script>
 (() => {
 const C = window.HROSHI, KEY = "hroshi_idt";
+// Що було в <head> від початку. Усе, що додали пізніше (стилі кнопки Google, її скрипт), при вставці сторінки бюджету лишається
+const SHELL_HEAD = new Set(document.head.children);
 const gate = document.getElementById("gate"), msg = document.getElementById("msg"), btn = document.getElementById("gbtn"), spin = document.getElementById("gspin");
 // Поки після входу вантажиться сторінка: кнопки Google немає, на її місці спінер; будь-яка помилка чи новий вхід повертають кнопку
 const busy = on => { btn.hidden = on; spin.hidden = !on; msg.classList.toggle("sr", on) };
@@ -125,10 +127,12 @@ function initGis(prompt) {
   if (!gisInit) {
     google.accounts.id.initialize({ client_id: C.clientId, callback: onCredential, auto_select: false,
       cancel_on_tap_outside: false, use_fedcm_for_prompt: true, itp_support: true, ux_mode: "popup" });
-    google.accounts.id.renderButton(btn, { type: "standard", theme: "filled_black", size: "large", shape: "pill",
-      text: "signin_with", locale: "uk", logo_alignment: "left" });
     gisInit = true;
   }
+  // Кнопку малюємо щоразу, коли картка входу з'являється: так вона завжди має свої стилі й український текст
+  btn.replaceChildren();
+  google.accounts.id.renderButton(btn, { type: "standard", theme: "filled_black", size: "large", shape: "pill",
+    text: "signin_with", locale: "uk", logo_alignment: "left" });
   // Спливного вікна Google (One Tap) немає: вхід тільки кнопкою
 }
 window.__gisLoaded = () => { if (!gate.hidden) initGis(true) };
@@ -202,7 +206,8 @@ function mount(page) {
   if (mounted) return; mounted = true;
   window.claude = { use: async k => k === "mcp" ? window.__mcp : null };
   const doc = new DOMParser().parseFromString(page, "text/html");
-  const keep = [...document.head.querySelectorAll('#sitecss,#gatecss,link[rel~="icon"],link[rel="apple-touch-icon"],meta[name="theme-color"],meta[name="color-scheme"],meta[name="robots"],meta[name="referrer"],meta[name^="apple-"]')];
+  const keep = [...new Set([...document.head.querySelectorAll('#sitecss,#gatecss,link[rel~="icon"],link[rel="apple-touch-icon"],meta[name="theme-color"],meta[name="color-scheme"],meta[name="robots"],meta[name="referrer"],meta[name^="apple-"],script[src*="accounts.google.com"],style[id^="googleidentityservice"],link[href*="accounts.google.com"]'),
+    ...[...document.head.children].filter(n => !SHELL_HEAD.has(n))])];
   for (const a of [...doc.documentElement.attributes]) document.documentElement.setAttribute(a.name, a.value);
   document.head.replaceChildren(...[...doc.head.childNodes].map(n => document.importNode(n, true)), ...keep);
   document.title = "Hroshi";
