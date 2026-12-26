@@ -53,6 +53,13 @@ body{background:none}
 #gate p{margin:0;font-size:14px;line-height:20px;color:var(--c2)}
 #gate p.err{color:var(--err)}
 #gbtn{min-height:44px;display:flex;justify-content:center}
+#gbtn[hidden],#gate .spin[hidden]{display:none}
+/* лоадер на місці кнопки, та сама висота 44, щоб картка не стрибала */
+#gate .spin{height:44px;display:grid;place-items:center}
+#gate .spin i{display:block;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2.5px rgba(230,235,240,.16);border:0;position:relative}
+#gate .spin i::after{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--c1);animation:gspin .8s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#gate .spin i::after{animation:gpulse 1.6s ease-in-out infinite}@keyframes gpulse{50%{opacity:.35}}}
 /* squircle, як на alcorithm.co: висота картки входу від 3,7 радіуса → superellipse(2), 24 × 1,84 */
 @supports (corner-shape: superellipse(2)){#gate .box{border-radius:44.16px;corner-shape:superellipse(2)}}
 </style>
@@ -70,14 +77,17 @@ window.HROSHI = {
  <div class="shdr"><a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" alt=""></a></div>
  <div class="box">
   <h1 id="gt"><span class="flame" aria-hidden="true"></span>Hroshi</h1>
-  <p id="msg">Увійди своїм Google-акаунтом.</p>
+  <p id="msg" role="status" aria-live="polite">Увійди своїм Google-акаунтом.</p>
   <div id="gbtn"></div>
+  <div class="spin" id="gspin" hidden><i aria-hidden="true"></i></div>
  </div>
 </div>
 <script>
 (() => {
 const C = window.HROSHI, KEY = "hroshi_idt";
-const gate = document.getElementById("gate"), msg = document.getElementById("msg"), btn = document.getElementById("gbtn");
+const gate = document.getElementById("gate"), msg = document.getElementById("msg"), btn = document.getElementById("gbtn"), spin = document.getElementById("gspin");
+// Поки після входу вантажиться сторінка: кнопки Google немає, на її місці спінер; будь-яка помилка чи новий вхід повертають кнопку
+const busy = on => { btn.hidden = on; spin.hidden = !on };
 let tok = null, exp = 0, started = false, waiters = [], gisInit = false;
 
 const say = (t, bad) => { msg.textContent = t; msg.className = bad ? "err" : "" };
@@ -97,7 +107,7 @@ function dropToken() { tok = null; exp = 0; try { localStorage.removeItem(KEY) }
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.t && s.exp - now() > 90) { tok = s.t; exp = s.exp } } catch (e) {}
 
 function showGate(text, over, quiet) {
-  gate.hidden = false; gate.classList.toggle("over", !!over);
+  gate.hidden = false; gate.classList.toggle("over", !!over); busy(false);
   if (text) say(text);
   initGis(!quiet);
 }
@@ -210,7 +220,7 @@ function mount(page) {
 }
 
 async function start() {
-  started = true; say("Завантажую…");
+  started = true; busy(true); say("Завантажую…");
   try {
     prefetch();
     const r = await api("key");
