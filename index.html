@@ -53,6 +53,8 @@ body{background:none}
 #gate p{margin:0;font-size:14px;line-height:20px;color:var(--c2)}
 #gate p.err{color:var(--err)}
 #gbtn{min-height:44px;display:flex;justify-content:center}
+/* squircle, як на alcorithm.co: висота картки входу від 3,7 радіуса → superellipse(2), 24 × 1,84 */
+@supports (corner-shape: superellipse(2)){#gate .box{border-radius:44.16px;corner-shape:superellipse(2)}}
 </style>
 <script>
 // Налаштування сайту. Client ID і адреса скрипта — не секрети: без входу власника вони нічого не дають.
