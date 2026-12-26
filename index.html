@@ -27,7 +27,8 @@ body{background:none}
 /* Логотип alcorithm: лівий край кола = лівий край карток сторінки */
 .alogo{display:inline-flex;align-items:center;height:44px;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#E6EBF0;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .alogo:focus-visible{outline:2px solid #E6EBF0;outline-offset:4px;border-radius:4px}
-.shdr{box-sizing:border-box;display:flex;align-items:baseline;height:44px;gap:8px;white-space:nowrap;font:600 17px/22px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em}
+/* назва розділу як у спільному хедері alcorithm.co: Inter SemiBold 20.69 (кегль лого при висоті 16), висота малих літер вирівняна під лого */
+.shdr{box-sizing:border-box;display:flex;align-items:baseline;height:44px;gap:8px;white-space:nowrap;font:600 20.69px/28px -apple-system,Inter,system-ui,sans-serif;font-size-adjust:.546;letter-spacing:-.02em;-webkit-font-smoothing:antialiased}
 .shdr .hn{color:#A0A5AA}
 .alogo img{display:block;max-width:none;border:0}
 .shdr .sep{color:#787D82;font-weight:400}
@@ -193,7 +194,7 @@ function mount(page) {
   document.title = "Hroshi";
   const hdr = document.createElement("header");
   hdr.id = "sitehdr"; hdr.className = "shdr";
-  hdr.innerHTML = '<a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" alt=""></a><span class="sep" aria-hidden="true">/</span><span class="hn">Hroshi</span>';
+  hdr.innerHTML = '<a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" alt=""></a><span class="sep" aria-hidden="true">/</span><span class="hn">hroshi</span>';
   document.body.replaceChildren(hdr, ...[...doc.body.childNodes].map(n => document.importNode(n, true)), gate);
   for (const a of [...doc.body.attributes]) document.body.setAttribute(a.name, a.value);
   // Скрипти, вставлені так, самі не запускаються: перестворюємо їх по черзі.
