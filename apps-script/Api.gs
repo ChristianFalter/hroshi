@@ -8,8 +8,8 @@
 //   «Виконувати як» = я, «Хто має доступ» = усі.
 // «Усі» потрібно, щоб сайт міг достукатися сюди; пускає далі лише перевірка нижче.
 
-const SITE_TAB = '_сайт';            // прихована вкладка: C1 = Client ID входу Google, C2 = ключ сторінки, C3 = пошта власника
-const SITE_READ = ['Бюджет', 'Витрати', 'Категорії', 'Правила Mono', 'Контекст'];
+const SITE_TAB = '_сайт';            // прихована вкладка: C1 = Client ID входу Google (на час заміни можна два через кому), C2 = ключ сторінки, C3 = пошта власника
+const SITE_READ = ['Бюджет', 'Витрати', 'Категорії', 'Правила Mono', 'Контекст', '_план'];
 const SITE_WRITE = ['Бюджет', 'Витрати', 'Правила Mono', 'Контекст'];
 
 function doGet() {
@@ -49,10 +49,10 @@ function checkGoogleToken_(token) {
   const t = JSON.parse(r.getContentText());
   const now = Math.floor(Date.now() / 1000);
   const exp = Number(t.exp);
-  const clientId = siteClientId_();
+  const clientIds = siteClientId_().split(/[\s,]+/).filter(String);
   const owner = siteCell_('C3').toLowerCase();
 
-  if (!clientId || t.aud !== clientId) return { ok: false, why: 'aud' };
+  if (clientIds.indexOf(String(t.aud || '')) < 0) return { ok: false, why: 'aud' };
   if (t.iss !== 'accounts.google.com' && t.iss !== 'https://accounts.google.com') return { ok: false, why: 'iss' };
   if (String(t.email_verified) !== 'true') return { ok: false, why: 'email' };
   if (!owner || String(t.email || '').toLowerCase() !== owner) return { ok: false, why: 'not_owner' };
@@ -64,6 +64,13 @@ function checkGoogleToken_(token) {
 
 function siteClientId_() {
   return siteCell_('C1');
+}
+
+// Рядок, що починається з = + - @, таблиця прийняла б за формулу. Сторінка формул не надсилає, тож це завжди текст
+// (наприклад, назва магазину з банку). Дати, числа й порожні клітинки проходять як є.
+function plain_(v) {
+  if (typeof v !== 'string' || !/^\s*[=+\-@]/.test(v)) return v;
+  return /^\s*[+-]?\d+([.,]\d+)?\s*$/.test(v) ? v : "'" + v;
 }
 
 function siteCell_(a1) {
@@ -96,16 +103,18 @@ function siteCall_(name, a) {
     if (c !== null && typeof c !== 'string' && typeof c !== 'number' && typeof c !== 'boolean') throw new Error('bad_values');
   }));
 
+  const safe = values.map(r => r.map(plain_));
+
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     if (name === 'update_values') {
-      ss.getRange(range).offset(0, 0, values.length, values[0].length).setValues(values);
+      ss.getRange(range).offset(0, 0, values.length, values[0].length).setValues(safe);
       return { updatedCells: values.length * values[0].length };
     }
     if (name === 'append_values') {
       const sh = ss.getSheetByName(tab);
-      values.forEach(r => sh.appendRow(r));
+      safe.forEach(r => sh.appendRow(r));
       return { updatedRows: values.length };
     }
     throw new Error('bad_op');

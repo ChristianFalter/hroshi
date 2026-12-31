@@ -68,7 +68,7 @@ body{background:none}
 <script>
 // Налаштування сайту. Client ID і адреса скрипта — не секрети: без входу власника вони нічого не дають.
 window.HROSHI = {
-  clientId: "211277142865-am0fvtk00hv4gr4bvi3e9fm5d1vcq5tk.apps.googleusercontent.com",   // OAuth Client ID з Google Cloud (…apps.googleusercontent.com)
+  clientId: "211277142865-a3p6qau80fk6ikqhs1camplbl2hln7dg.apps.googleusercontent.com",   // OAuth Client ID з Google Cloud (…apps.googleusercontent.com)
   api: "https://script.google.com/macros/s/AKfycbzG3h5W8lyIUiMikn3LmYxlT8dyGLIlj0YhkBoVD78Uvdf00YIksiRIP7PSggulWHNbzA/exec"         // адреса веб-застосунку Apps Script (…/exec)
 };
 </script>
@@ -104,11 +104,13 @@ function readJwt(t) {
 function setToken(t) {
   const p = readJwt(t); if (!p || !p.exp) return false;
   tok = t; exp = p.exp;
-  try { localStorage.setItem(KEY, JSON.stringify({ t, exp })) } catch (e) {}
+  try { sessionStorage.setItem(KEY, JSON.stringify({ t, exp })) } catch (e) {}
   return true;
 }
-function dropToken() { tok = null; exp = 0; try { localStorage.removeItem(KEY) } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.t && s.exp - now() > 90) { tok = s.t; exp = s.exp } } catch (e) {}
+function dropToken() { tok = null; exp = 0; try { sessionStorage.removeItem(KEY) } catch (e) {} }
+// Вхід живе лише до закриття вкладки (sessionStorage); збережене старою версією прибираємо
+try { localStorage.removeItem(KEY) } catch (e) {}
+try { const s = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (s && s.t && s.exp - now() > 90) { tok = s.t; exp = s.exp } } catch (e) {}
 
 function showGate(text, over, quiet) {
   gate.hidden = false; gate.classList.toggle("over", !!over); busy(false);
@@ -190,11 +192,23 @@ window.__mcp = {
 };
 
 function b64(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, "")); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u }
+// page.enc зашифровано публічним ключем (ECDH P-256 → HKDF → AES-GCM), таємна половина лежить у таблиці: «p256:d.x.y».
+// app.enc — попередній формат зі спільним ключем, потрібен лише до заміни ключа.
 async function openPage(key) {
-  const res = await fetch("app.enc", { cache: "no-cache" });
+  const pair = /^p256:([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(key);
+  const res = await fetch(pair ? "page.enc" : "app.enc", { cache: "no-cache" });
   if (!res.ok) throw { code: "network" };
-  const all = b64(await res.text());
-  const k = await crypto.subtle.importKey("raw", b64(key), "AES-GCM", false, ["decrypt"]);
+  let all = b64(await res.text()), k;
+  if (pair) {
+    const alg = { name: "ECDH", namedCurve: "P-256" };
+    const priv = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: pair[1], x: pair[2], y: pair[3] }, alg, false, ["deriveBits"]);
+    const eph = await crypto.subtle.importKey("raw", all.slice(0, 65), alg, false, []);
+    const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: eph }, priv, 256);
+    const hk = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]);
+    k = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: all.slice(0, 65), info: new TextEncoder().encode("hroshi page") },
+      hk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    all = all.slice(65);
+  } else k = await crypto.subtle.importKey("raw", b64(key), "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, k, all.slice(12));
   return new TextDecoder().decode(plain);
 }
