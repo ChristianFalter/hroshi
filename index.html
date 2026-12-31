@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="https://alcorithm.co/apple-touch-icon.png">
 <!--
   Тут немає жодних фінансових даних. Ця сторінка — лише вхід через Google.
-  Сама сторінка бюджету лежить поруч зашифрованою (app.enc). Після входу ключ до неї
+  Сама сторінка бюджету лежить поруч зашифрованою (page.enc). Після входу ключ до неї
   і цифри віддає скрипт таблиці, і тільки власникові таблиці.
 -->
 <style id="basecss">
@@ -193,23 +193,20 @@ window.__mcp = {
 
 function b64(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, "")); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u }
 // page.enc зашифровано публічним ключем (ECDH P-256 → HKDF → AES-GCM), таємна половина лежить у таблиці: «p256:d.x.y».
-// app.enc — попередній формат зі спільним ключем, потрібен лише до заміни ключа.
 async function openPage(key) {
   const pair = /^p256:([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(key);
-  const res = await fetch(pair ? "page.enc" : "app.enc", { cache: "no-cache" });
+  if (!pair) throw { code: "key" };
+  const res = await fetch("page.enc", { cache: "no-cache" });
   if (!res.ok) throw { code: "network" };
-  let all = b64(await res.text()), k;
-  if (pair) {
-    const alg = { name: "ECDH", namedCurve: "P-256" };
-    const priv = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: pair[1], x: pair[2], y: pair[3] }, alg, false, ["deriveBits"]);
-    const eph = await crypto.subtle.importKey("raw", all.slice(0, 65), alg, false, []);
-    const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: eph }, priv, 256);
-    const hk = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]);
-    k = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: all.slice(0, 65), info: new TextEncoder().encode("hroshi page") },
-      hk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    all = all.slice(65);
-  } else k = await crypto.subtle.importKey("raw", b64(key), "AES-GCM", false, ["decrypt"]);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, k, all.slice(12));
+  const all = b64(await res.text());
+  const alg = { name: "ECDH", namedCurve: "P-256" };
+  const priv = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: pair[1], x: pair[2], y: pair[3] }, alg, false, ["deriveBits"]);
+  const eph = await crypto.subtle.importKey("raw", all.slice(0, 65), alg, false, []);
+  const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: eph }, priv, 256);
+  const hk = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: all.slice(0, 65), info: new TextEncoder().encode("hroshi page") },
+    hk, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(65, 77) }, k, all.slice(77));
   return new TextDecoder().decode(plain);
 }
 
