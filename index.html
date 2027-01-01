@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hroshi">
 <title>Hroshi</title>
-<link rel="icon" href="https://alcorithm.co/icon.svg" type="image/svg+xml">
-<link rel="alternate icon" href="https://alcorithm.co/favicon.ico" sizes="32x32">
-<link rel="apple-touch-icon" href="https://alcorithm.co/apple-touch-icon.png">
+<link rel="icon" href="https://alcorithm.co/icon.svg?v=4" type="image/svg+xml">
+<link rel="alternate icon" href="https://alcorithm.co/favicon.ico?v=4" sizes="32x32">
+<link rel="apple-touch-icon" href="https://alcorithm.co/apple-touch-icon.png?v=4">
 <!--
   Тут немає жодних фінансових даних. Ця сторінка — лише вхід через Google.
   Сама сторінка бюджету лежить поруч зашифрованою (page.enc). Після входу ключ до неї
@@ -76,7 +76,7 @@ window.HROSHI = {
 </head>
 <body>
 <div id="gate" role="dialog" aria-labelledby="gt">
- <div class="shdr"><a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" alt=""></a></div>
+ <div class="shdr"><a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg?v=6" alt=""></a></div>
  <div class="box">
   <h1 id="gt"><span class="flame" aria-hidden="true"></span>Hroshi</h1>
   <p id="msg" role="status" aria-live="polite">Увійди своїм Google-акаунтом.</p>
@@ -224,7 +224,7 @@ function mount(page) {
   document.title = "Hroshi";
   const hdr = document.createElement("header");
   hdr.id = "sitehdr"; hdr.className = "shdr";
-  hdr.innerHTML = '<a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg" alt=""></a><span class="sep" aria-hidden="true">/</span><span class="hn">hroshi</span>';
+  hdr.innerHTML = '<a class="alogo" href="https://alcorithm.co/" aria-label="alcorithm"><img src="https://alcorithm.co/logo.svg?v=6" alt=""></a><span class="sep" aria-hidden="true">/</span><span class="hn">hroshi</span>';
   document.body.replaceChildren(hdr, ...[...doc.body.childNodes].map(n => document.importNode(n, true)), gate);
   for (const a of [...doc.body.attributes]) document.body.setAttribute(a.name, a.value);
   // Скрипти, вставлені так, самі не запускаються: перестворюємо їх по черзі.
